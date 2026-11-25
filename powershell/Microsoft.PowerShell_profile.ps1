@@ -48,6 +48,11 @@ function Invoke-StatusAllRepos {
 }
 Set-Alias status-all Invoke-StatusAllRepos
 
+function Invoke-QueuePrompt {
+    & "C:\workspace\ai-config\prompt-queue\queue-prompt.ps1" @args
+}
+Set-Alias later Invoke-QueuePrompt
+
 Import-Module -Name Terminal-Icons
 Import-Module PSReadLine 
 Set-PSReadLineKeyHandler -Chord "Ctrl+f" -Function ForwardWord
