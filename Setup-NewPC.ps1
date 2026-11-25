@@ -7,6 +7,11 @@
     Toggle categories on/off using the switches below, or edit the package
     arrays directly to add/remove individual apps.
 
+    Then sets up the workspace: always clones `scripts` and `ai-config`, offers
+    the rest of the repos as a checklist, points the PowerShell profile and
+    ~/.bashrc at the copies in `scripts` (so a git pull updates every PC), and,
+    when Claude Code is installed, adds the hooks from `ai-config`.
+
     Package IDs were derived from `winget list` on rbrock44's existing machine.
     Trim/expand the lists to taste.
 
@@ -64,7 +69,10 @@ param(
     [string]$GitHubUser = 'rbrock44',
     [string]$WorkspaceDir = 'C:\workspace',
     [ValidateSet('Prompt', 'All', 'None')]
-    [string]$CloneRepos = 'Prompt'
+    [string]$CloneRepos = 'Prompt',
+
+    [switch]$IncludeShellSetup = $true,
+    [switch]$IncludeAiHooks = $true
 )
 
 $ErrorActionPreference = 'Stop'
@@ -91,7 +99,6 @@ $Categories = [ordered]@{
     Browsers = [ordered]@{
         Enabled  = $IncludeBrowsers
         Packages = [ordered]@{
-            'Google Chrome' = 'Google.Chrome'
             'Mozilla Firefox' = 'Mozilla.Firefox'
         }
     }
@@ -261,6 +268,136 @@ function Show-RepoChecklist {
     return $result
 }
 
+# Writes a file as UTF-8 without a BOM. Windows PowerShell's Set-Content adds one,
+# and bash reads a BOM as part of the first command.
+function Write-PlainFile {
+    param(
+        [Parameter(Mandatory)][string]$Path,
+        [Parameter(Mandatory)][string]$Content
+    )
+    $dir = Split-Path $Path -Parent
+    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    [System.IO.File]::WriteAllText($Path, $Content, (New-Object System.Text.UTF8Encoding $false))
+}
+
+function Backup-File {
+    param([Parameter(Mandatory)][string]$Path)
+    $backup = "$Path.bak-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+    Copy-Item -Path $Path -Destination $backup
+    Write-Host "            backed up to $backup" -ForegroundColor DarkGray
+}
+
+# Replaces a shell profile with a short loader for the repo copy. A profile that
+# already loads the repo copy is left alone; anything else is backed up first.
+function Install-ProfileLoader {
+    param(
+        [Parameter(Mandatory)][string]$Name,
+        [Parameter(Mandatory)][string]$Path,
+        [Parameter(Mandatory)][string]$Source,
+        [Parameter(Mandatory)][string]$Content
+    )
+
+    if (-not (Test-Path $Source)) {
+        Write-Warning "  $Source not found - skipping $Name"
+        return
+    }
+    if ((Test-Path $Path) -and ((Get-Content -Path $Path -Raw) -eq $Content)) {
+        Write-Host "  [skip]    $Name already loads the scripts repo" -ForegroundColor DarkGray
+        return
+    }
+
+    if ($PSCmdlet.ShouldProcess($Path, "point $Name at $Source")) {
+        Write-Host "  [link]    $Name -> $Source" -ForegroundColor Cyan
+        if (Test-Path $Path) { Backup-File -Path $Path }
+        Write-PlainFile -Path $Path -Content $Content
+    }
+}
+
+function Install-ShellProfiles {
+    $psSource  = Join-Path $WorkspaceDir 'scripts\powershell\Microsoft.PowerShell_profile.ps1'
+    # PowerShell 7's profile, even when this script runs under Windows PowerShell 5.1.
+    $psProfile = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell\Microsoft.PowerShell_profile.ps1'
+    Install-ProfileLoader -Name 'PowerShell profile' -Path $psProfile -Source $psSource `
+        -Content "# Loads the shared profile from the scripts repo so a git pull updates every PC.`n. `"$psSource`"`n"
+
+    $bashSource = Join-Path $WorkspaceDir 'scripts\bash\.bashrc'
+    $bashPath   = '/' + $bashSource.Substring(0, 1).ToLower() + ($bashSource.Substring(2) -replace '\\', '/')
+    Install-ProfileLoader -Name '~/.bashrc' -Path (Join-Path $env:USERPROFILE '.bashrc') -Source $bashSource `
+        -Content "# Loads the shared bashrc from the scripts repo so a git pull updates every PC.`n[ -f $bashPath ] && . $bashPath`n"
+
+    # Git Bash starts a login shell, which reads ~/.bash_profile - that has to source ~/.bashrc.
+    $bashProfile = Join-Path $env:USERPROFILE '.bash_profile'
+    if (-not (Test-Path $bashProfile)) {
+        if ($PSCmdlet.ShouldProcess($bashProfile, 'create')) {
+            Write-Host "  [create]  ~/.bash_profile" -ForegroundColor Cyan
+            Write-PlainFile -Path $bashProfile -Content "test -f ~/.profile && . ~/.profile`ntest -f ~/.bashrc && . ~/.bashrc`n"
+        }
+    }
+}
+
+# Copies ai-config's Claude hook scripts into ~/.claude/hooks and adds any hook
+# entries from ai-config's settings.json that ~/.claude/settings.json is missing.
+# Merges rather than overwrites - Claude Code and wmux write their own entries there.
+function Install-ClaudeHooks {
+    $claudeHome = Join-Path $env:USERPROFILE '.claude'
+    if (-not (Test-Path $claudeHome) -and -not (Get-Command claude -ErrorAction SilentlyContinue)) {
+        Write-Host "  [skip]    Claude Code not installed - re-run after installing it to add the hooks" -ForegroundColor DarkGray
+        return
+    }
+
+    $repoClaude = Join-Path $WorkspaceDir 'ai-config\claude'
+    if (-not (Test-Path $repoClaude)) {
+        Write-Warning "  $repoClaude not found - skipping Claude hooks"
+        return
+    }
+
+    $hookDir = Join-Path $claudeHome 'hooks'
+    Get-ChildItem -Path (Join-Path $repoClaude 'hooks') -File | Where-Object Name -ne '.gitkeep' | ForEach-Object {
+        $target = Join-Path $hookDir $_.Name
+        if ((Test-Path $target) -and (Get-FileHash $target).Hash -eq (Get-FileHash $_.FullName).Hash) {
+            Write-Host "  [skip]    hooks/$($_.Name) up to date" -ForegroundColor DarkGray
+        } elseif ($PSCmdlet.ShouldProcess($target, 'copy hook')) {
+            Write-Host "  [copy]    hooks/$($_.Name)" -ForegroundColor Cyan
+            if (-not (Test-Path $hookDir)) { New-Item -ItemType Directory -Path $hookDir -Force | Out-Null }
+            Copy-Item -Path $_.FullName -Destination $target -Force
+        }
+    }
+
+    $repoSettings = Get-Content -Path (Join-Path $repoClaude 'settings.json') -Raw | ConvertFrom-Json
+    if (-not $repoSettings.PSObject.Properties['hooks']) { return }
+
+    $settingsPath = Join-Path $claudeHome 'settings.json'
+    $settings = if (Test-Path $settingsPath) { Get-Content -Path $settingsPath -Raw | ConvertFrom-Json } else { [pscustomobject]@{} }
+    if (-not $settings.PSObject.Properties['hooks']) {
+        $settings | Add-Member -NotePropertyName hooks -NotePropertyValue ([pscustomobject]@{})
+    }
+
+    $added = @()
+    foreach ($hookEvent in $repoSettings.hooks.PSObject.Properties) {
+        if (-not $settings.hooks.PSObject.Properties[$hookEvent.Name]) {
+            $settings.hooks | Add-Member -NotePropertyName $hookEvent.Name -NotePropertyValue @()
+        }
+        $existing = @($settings.hooks.($hookEvent.Name) | ForEach-Object { $_.hooks } | ForEach-Object { $_.command })
+        foreach ($entry in $hookEvent.Value) {
+            $missing = @($entry.hooks | Where-Object { $existing -notcontains $_.command })
+            if ($missing.Count -gt 0) {
+                $settings.hooks.($hookEvent.Name) = @($settings.hooks.($hookEvent.Name)) + $entry
+                $added += "$($hookEvent.Name): $($missing[0].command)"
+            }
+        }
+    }
+
+    if ($added.Count -eq 0) {
+        Write-Host "  [skip]    settings.json already has every ai-config hook" -ForegroundColor DarkGray
+        return
+    }
+    if ($PSCmdlet.ShouldProcess($settingsPath, "add $($added.Count) hook(s)")) {
+        if (Test-Path $settingsPath) { Backup-File -Path $settingsPath }
+        Write-PlainFile -Path $settingsPath -Content ($settings | ConvertTo-Json -Depth 32)
+        $added | ForEach-Object { Write-Host "  [hook]    $_" -ForegroundColor Cyan }
+    }
+}
+
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
@@ -295,11 +432,15 @@ if ($IncludeRepoSetup) {
         New-Item -ItemType Directory -Path $WorkspaceDir -Force | Out-Null
     }
 
-    Invoke-GitClone -RepoUrl "https://github.com/$GitHubUser/scripts.git" -Destination (Join-Path $WorkspaceDir 'scripts')
+    # Always cloned - the shell profiles and AI hooks below come from these two.
+    $coreRepos = @('scripts', 'ai-config')
+    foreach ($repoName in $coreRepos) {
+        Invoke-GitClone -RepoUrl "https://github.com/$GitHubUser/$repoName.git" -Destination (Join-Path $WorkspaceDir $repoName)
+    }
 
     if (Test-GhAvailable) {
         $repoNames = gh repo list $GitHubUser --limit 500 --json name --jq '.[].name' 2>$null |
-            Where-Object { $_ -ne 'scripts' } | Sort-Object
+            Where-Object { $coreRepos -notcontains $_ } | Sort-Object
 
         if (-not $repoNames) {
             Write-Warning "  No repos found for $GitHubUser (or the request failed) - skipping."
@@ -320,6 +461,18 @@ if ($IncludeRepoSetup) {
         }
     }
 
+    Write-Host ""
+}
+
+if ($IncludeShellSetup) {
+    Write-Host "Shell profiles" -ForegroundColor Yellow
+    Install-ShellProfiles
+    Write-Host ""
+}
+
+if ($IncludeAiHooks) {
+    Write-Host "Claude Code hooks" -ForegroundColor Yellow
+    Install-ClaudeHooks
     Write-Host ""
 }
 

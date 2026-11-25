@@ -13,3 +13,12 @@ alias gro='git reset --hard @{u}'
 alias pull-all='/c/workspace/scripts/bash/pull-all-repos.sh'
 alias status-all='/c/workspace/scripts/bash/status-all-repos.sh'
 alias later='pwsh -NoProfile -File /c/workspace/ai-config/prompt-queue/queue-prompt.ps1'
+alias ccontinue='pwsh -NoProfile -File /c/workspace/ai-config/prompt-queue/queue-prompt.ps1'
+
+export NODE_OPTIONS=--openssl-legacy-provider
+
+# Load Angular CLI autocompletion, when the CLI is installed.
+command -v ng >/dev/null 2>&1 && source <(ng completion script)
+
+# Wipe screen + scrollback after claude exits (exit or 2x ctrl+c). Mirrors PowerShell claude.
+claude() { command claude "$@"; printf '\033[H\033[2J\033[3J'; }

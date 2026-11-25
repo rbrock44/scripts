@@ -29,9 +29,10 @@ This project holds various scripts used in my ecosystem of processes and applica
 ### List of Scripts
 
 * Bash
-  * Useful bash aliases that enhance my life. Move the following to C:\Users\<user>
-    * .bashrc
-    * .bash_profile
+  * Useful bash aliases that enhance my life
+    * .bashrc - `Setup-NewPC.ps1` makes `~/.bashrc` a one-line loader for this file, so a git pull updates every PC
+    * .bash_profile - Git Bash's login shell reads this; it sources `~/.bashrc`. Created by `Setup-NewPC.ps1` if missing
+    * `later` / `ccontinue` - queue a prompt for an AI agent to work later, see `ai-config/prompt-queue`
   * The alias list is mirrored in powershell/Microsoft.PowerShell_profile.ps1
   * pull-all-repos.sh
     * Syncs every repo under c:/workspace with its main/master branch, stashing and restoring local changes; run via the `pull-all` alias
@@ -63,7 +64,7 @@ This project holds various scripts used in my ecosystem of processes and applica
     * Reads and outputs the status's of various Open Media Vault drives      
 * Powershell
   * Microsoft.PowerShell_profile.ps1
-    * Prompt setup plus the aliases above. Move to C:\Users\<user>\Documents\PowerShell
+    * Prompt setup plus the aliases above. `Setup-NewPC.ps1` makes `Documents\PowerShell\Microsoft.PowerShell_profile.ps1` a one-line loader for this file, so a git pull updates every PC
     * `Set-Alias` only takes a command name, not a command line, so anything taking arguments is a function with an alias pointing at it
   * Keep-Repo-Active.ps1
     * Wired into Task Scheduler to run daily; checks a local repo clone's last commit date and pushes an empty commit once it nears 2 months of inactivity, so scheduled GitHub Actions keep running

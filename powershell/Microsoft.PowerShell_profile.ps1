@@ -52,7 +52,14 @@ function Invoke-QueuePrompt {
     & "C:\workspace\ai-config\prompt-queue\queue-prompt.ps1" @args
 }
 Set-Alias later Invoke-QueuePrompt
+Set-Alias ccontinue Invoke-QueuePrompt
 
 Import-Module -Name Terminal-Icons
 Import-Module PSReadLine 
 Set-PSReadLineKeyHandler -Chord "Ctrl+f" -Function ForwardWord
+
+# Wipe screen + scrollback after claude exits (exit or 2x ctrl+c). Mirrors bash claude().
+function claude {
+    & (Get-Command claude -CommandType ExternalScript, Application | Select-Object -First 1).Source @args
+    [Console]::Write("`e[H`e[2J`e[3J")
+}
