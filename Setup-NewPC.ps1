@@ -33,25 +33,25 @@
     into $WorkspaceDir. -CloneRepos None skips repo cloning entirely.
 
 .EXAMPLE
-    irm https://raw.githubusercontent.com/rbrock44/scripts/main/Setup-NewPC.ps1 | iex
+    irm https://raw.githubusercontent.com/rbrock44/scripts/master/Setup-NewPC.ps1 | iex
     Downloads and runs the script directly on a brand-new PC that doesn't
     have this repo cloned yet, using every default. Run from an elevated
     PowerShell prompt. `irm | iex` can't take parameters - see below for
     passing switches without cloning first.
 
 .EXAMPLE
-    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/rbrock44/scripts/main/Setup-NewPC.ps1))) -IncludeGaming -IncludeCommunication
+    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/rbrock44/scripts/master/Setup-NewPC.ps1))) -IncludeGaming -IncludeCommunication
     Same download-and-run, but with parameters. Wrapping the downloaded
     script in a scriptblock and invoking it with & lets you pass any of
     this script's switches without saving it to disk first.
 
 .EXAMPLE
-    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/rbrock44/scripts/main/Setup-NewPC.ps1))) -CloneRepos All
+    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/rbrock44/scripts/master/Setup-NewPC.ps1))) -CloneRepos All
     Download-and-run that also clones every repo under $GitHubUser into
     $WorkspaceDir, skipping the interactive checklist.
 
 .EXAMPLE
-    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/rbrock44/scripts/main/Setup-NewPC.ps1))) -WhatIf
+    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/rbrock44/scripts/master/Setup-NewPC.ps1))) -WhatIf
     Download-and-run in preview mode - shows what would be installed/cloned
     without doing it.
 #>

@@ -62,6 +62,9 @@ This project holds various scripts used in my ecosystem of processes and applica
     * Should be synced with task scheduler to get retrieve automatic git pushes of (drive-status's)[https://github.com/rbrock44/drive-status], kicks off smbConnectionResults.ps1
   * smbConnectionResults.ps1
     * Reads and outputs the status's of various Open Media Vault drives      
+* Octopi
+  * addBlTouchHomeToGcode.sh
+    * Adds a `G29` (BLTouch auto bed level) line after `G28 ; Home all axes` in every .gcode file under the OctoPrint uploads and Ender 3 v2 print shares, skipping files that already have one
 * Powershell
   * Microsoft.PowerShell_profile.ps1
     * Prompt setup plus the aliases above. `Setup-NewPC.ps1` makes `Documents\PowerShell\Microsoft.PowerShell_profile.ps1` a one-line loader for this file, so a git pull updates every PC
