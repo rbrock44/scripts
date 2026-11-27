@@ -12,6 +12,11 @@
     ~/.bashrc at the copies in `scripts` (so a git pull updates every PC), and,
     when Claude Code is installed, adds the hooks from `ai-config`.
 
+    On a dev PC (DevTools and AI hooks on) it also schedules the prompt-queue
+    runner from `ai-config`, which works prompts queued with `later` once
+    Claude tokens are back. Home, media, and business PCs leave it out - run
+    those with -IncludeDevTools:$false, or -IncludeQueueRunner:$false.
+
     Package IDs were derived from `winget list` on rbrock44's existing machine.
     Trim/expand the lists to taste.
 
@@ -22,6 +27,10 @@
 .EXAMPLE
     .\Setup-NewPC.ps1 -IncludeGaming -IncludeCommunication
     Also installs gaming launchers and chat apps.
+
+.EXAMPLE
+    .\Setup-NewPC.ps1 -IncludeDevTools:$false
+    Home, media, or business PC: no dev tools, so no prompt-queue runner either.
 
 .EXAMPLE
     .\Setup-NewPC.ps1 -WhatIf
@@ -72,7 +81,9 @@ param(
     [string]$CloneRepos = 'Prompt',
 
     [switch]$IncludeShellSetup = $true,
-    [switch]$IncludeAiHooks = $true
+    [switch]$IncludeAiHooks = $true,
+    # Dev PCs only: also skipped whenever -IncludeDevTools or -IncludeAiHooks is off.
+    [switch]$IncludeQueueRunner = $true
 )
 
 $ErrorActionPreference = 'Stop'
@@ -398,6 +409,32 @@ function Install-ClaudeHooks {
     }
 }
 
+# Schedules ai-config's prompt-queue runner (task `prompt-queue-runner`, every 30 min).
+# It starts `claude -p` only when prompts queued with `later` are waiting, so idle runs cost nothing.
+function Install-QueueRunner {
+    if (-not (Get-Command claude -ErrorAction SilentlyContinue)) {
+        Write-Host "  [skip]    Claude Code not installed - re-run after installing it to schedule the runner" -ForegroundColor DarkGray
+        return
+    }
+    if (-not (Get-Command pwsh -ErrorAction SilentlyContinue)) {
+        Write-Host "  [skip]    PowerShell 7 (pwsh) not found - open a new terminal after it installs and re-run" -ForegroundColor DarkGray
+        return
+    }
+    $runner = Join-Path $WorkspaceDir 'ai-config\prompt-queue\run-queue.ps1'
+    if (-not (Test-Path $runner)) {
+        Write-Warning "  $runner not found - skipping prompt-queue runner"
+        return
+    }
+    if (Get-ScheduledTask -TaskName 'prompt-queue-runner' -ErrorAction SilentlyContinue) {
+        Write-Host "  [skip]    scheduled task prompt-queue-runner already exists" -ForegroundColor DarkGray
+        return
+    }
+    if ($PSCmdlet.ShouldProcess('prompt-queue-runner', 'register scheduled task')) {
+        & pwsh -NoProfile -ExecutionPolicy Bypass -File $runner -Install -Workspace $WorkspaceDir
+        Write-Host "  [task]    prompt-queue-runner every 30 minutes" -ForegroundColor Cyan
+    }
+}
+
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
@@ -473,6 +510,12 @@ if ($IncludeShellSetup) {
 if ($IncludeAiHooks) {
     Write-Host "Claude Code hooks" -ForegroundColor Yellow
     Install-ClaudeHooks
+    Write-Host ""
+}
+
+if ($IncludeQueueRunner -and $IncludeDevTools -and $IncludeAiHooks) {
+    Write-Host "Prompt-queue runner" -ForegroundColor Yellow
+    Install-QueueRunner
     Write-Host ""
 }
 

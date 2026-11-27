@@ -28,6 +28,11 @@ This project holds various scripts used in my ecosystem of processes and applica
 
 ### List of Scripts
 
+* Setup-NewPC.ps1
+  * Bootstraps a fresh Windows install: winget packages by category, clones `scripts`, `ai-config`, and a checklist of other repos into `C:\workspace`, points the shell profiles here, and adds the Claude Code hooks from `ai-config`
+  * **Dev PC** (the default) also schedules the prompt-queue runner (`prompt-queue-runner`, every 30 min), which works prompts queued with `later` once Claude tokens are back. See [ai-config](https://github.com/rbrock44/ai-config#queue-runner). Needs Claude Code and PowerShell 7 installed first; re-run the script after installing them if it reports `[skip]`
+  * **Home, media, or business PC** - `.\Setup-NewPC.ps1 -IncludeDevTools:$false` skips dev tools and the runner. `-IncludeQueueRunner:$false` skips only the runner
+  * `-WhatIf` previews everything without changing anything
 * Bash
   * Useful bash aliases that enhance my life
     * .bashrc - `Setup-NewPC.ps1` makes `~/.bashrc` a one-line loader for this file, so a git pull updates every PC
