@@ -12,6 +12,7 @@ alias prod='npm run prod'
 alias gro='git reset --hard @{u}'
 alias pull-all='/c/workspace/scripts/bash/pull-all-repos.sh'
 alias status-all='/c/workspace/scripts/bash/status-all-repos.sh'
+alias push-all='/c/workspace/scripts/bash/push-all-repos.sh'
 alias later='pwsh -NoProfile -File /c/workspace/ai-config/prompt-queue/queue-prompt.ps1'
 alias ccontinue='pwsh -NoProfile -File /c/workspace/ai-config/prompt-queue/queue-prompt.ps1'
 

@@ -48,6 +48,11 @@ function Invoke-StatusAllRepos {
 }
 Set-Alias status-all Invoke-StatusAllRepos
 
+function Invoke-PushAllRepos {
+    bash "C:\workspace\scripts\bash\push-all-repos.sh" @args
+}
+Set-Alias push-all Invoke-PushAllRepos
+
 function Invoke-QueuePrompt {
     & "C:\workspace\ai-config\prompt-queue\queue-prompt.ps1" @args
 }

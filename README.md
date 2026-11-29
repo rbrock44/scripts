@@ -8,7 +8,6 @@
 
 - [What's My Purpose?](#whats-my-purpose)
 - [How to Use](#how-to-use)
-  - [List of Scripts](#list-of-scripts)
 - [Technologies](#technologies)
 - [Getting Started (Local Setup)](#getting-started-local-setup)
   - [Run Locally](#run-locally)
@@ -23,8 +22,6 @@ This project holds various scripts used in my ecosystem of processes and applica
 ---
 
 ## How to Use
-
----
 
 ### List of Scripts
 
@@ -43,8 +40,11 @@ This project holds various scripts used in my ecosystem of processes and applica
     * Syncs every repo under c:/workspace with its main/master branch, stashing and restoring local changes; run via the `pull-all` alias
   * status-all-repos.sh
     * Prints only the repos under c:/workspace that are dirty, ahead/behind, or have no upstream; run via the `status-all` alias
+  * push-all-repos.sh
+    * Pushes every repo under c:/workspace that is ahead of its upstream; skips repos that are behind/diverged or have no upstream; run via the `push-all` alias
+    * `-n` / `--dry-run` shows what would be pushed without pushing
   * settings.example.json
-    * Template for the per-machine settings both of those scripts read. Copy it to bash/settings.json, which is gitignored so it stays unique to the machine
+    * Template for the per-machine settings all three scripts read. Copy it to bash/settings.json, which is gitignored so it stays unique to the machine
     * `ignoredRepos` - repo folder names under c:/workspace to skip entirely; globs like `*-archive` work. Missing file, missing key, or an empty list means nothing is skipped
 * Cloudflare-Workers
   * unknown-subdomain-redirect.ts
@@ -123,8 +123,6 @@ This project holds various scripts used in my ecosystem of processes and applica
 * Install [node](https://nodejs.org/en)
 * Clone [repo](https://github.com/rbrock44/scripts)
 
----
-
 ### Run Locally
 
 Run a script in the appropiate terminal
@@ -135,5 +133,3 @@ Run a script in the appropiate terminal
 
 Found a typo or a small, obvious fix? Open a PR directly.
 Want to change behavior or add something bigger? Open an issue first so we can talk it through before you put in the work.
-
----
